@@ -278,6 +278,11 @@ function generate_serverless_function({ builder, routes, patterns, name, type, e
 			entrypoint: `${netlify_framework_serverless_path}/${name}.mjs`,
 			instrumentation: '.netlify/v1/server/instrumentation.server.js',
 			start: `.netlify/v1/server/${name}.start.mjs`,
+			environment: {
+				module: '.netlify/v1/server/env.js',
+				generateInit: ({ importSpecifier }) =>
+					`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
+			},
 			module: {
 				generateText: generate_traced_module(config)
 			}
@@ -378,13 +383,14 @@ export const config = {
 
 /**
  * @param {string} config
- * @returns {(opts: { instrumentation: string; start: string }) => string}
+ * @returns {(opts: { instrumentation: string; start: string; environment?: string }) => string}
  */
 function generate_traced_module(config) {
-	return ({ instrumentation, start }) => {
+	return ({ instrumentation, start, environment }) => {
+		if (!environment) throw new Error('Expected an environment initializer');
+
 		return `\
-const { set_env } = await import('../server/env.js');
-set_env(process.env);
+await import(${JSON.stringify(`./${environment}`)});
 await import('../server/${instrumentation}');
 const { default: _0 } = await import('../server/${start}');
 export { _0 as default };
@@ -486,7 +492,11 @@ async function generate_edge_functions({ builder }) {
 		builder.instrument({
 			entrypoint: `${netlify_framework_edge_path}/${FUNCTION_PREFIX}render.js`,
 			instrumentation: `${netlify_framework_edge_path}/${FUNCTION_PREFIX}instrumentation.server.js`,
-			start: `${netlify_framework_edge_path}/${FUNCTION_PREFIX}start.js`
+			start: `${netlify_framework_edge_path}/${FUNCTION_PREFIX}start.js`,
+			environment: {
+				generateInit: ({ importSpecifier }) =>
+					`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(Deno.env.toObject());\n`
+			}
 		});
 	}
 

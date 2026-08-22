@@ -72,7 +72,10 @@ const plugin = function (defaults = {}) {
 					builder.instrument({
 						entrypoint,
 						instrumentation: `${builder.getServerDirectory()}/instrumentation.server.js`,
-						env: 'process.env'
+						environment: {
+							generateInit: ({ importSpecifier }) =>
+								`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
+						}
 					});
 				}
 

@@ -78,7 +78,8 @@ export default function (opts = {}) {
 			/** @type {Record<string, string>} */
 			const input = {
 				index: `${entries}/index.js`,
-				env: `${entries}/env.js`,
+				'adapter-env': `${entries}/env.js`,
+				env: `${server}/env.js`,
 				handler: `${entries}/handler.js`
 			};
 
@@ -164,7 +165,11 @@ export default function (opts = {}) {
 				builder.instrument({
 					entrypoint: `${out}/index.js`,
 					instrumentation: `${out}/instrumentation.server.js`,
-					env: 'process.env',
+					environment: {
+						module: `${out}/server/env.js`,
+						generateInit: ({ importSpecifier }) =>
+							`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
+					},
 					module: {
 						exports: ['path', 'host', 'port', 'server']
 					}

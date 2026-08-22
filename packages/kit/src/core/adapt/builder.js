@@ -242,7 +242,7 @@ export function create_builder({
 			entrypoint,
 			instrumentation,
 			start = join(dirname(entrypoint), 'start.js'),
-			env,
+			environment,
 			module = {
 				exports: ['default']
 			}
@@ -265,19 +265,37 @@ export function create_builder({
 
 			const relative_instrumentation = posixify(relative(dirname(entrypoint), instrumentation));
 			const relative_start = posixify(relative(dirname(entrypoint), start));
+			let relative_environment;
+
+			if (environment) {
+				const environment_path = join(dirname(entrypoint), '__sveltekit_env_init.js');
+				if (existsSync(environment_path)) {
+					throw new Error(
+						`Environment initializer ${environment_path} already exists. This is probably a bug in your adapter.`
+					);
+				}
+
+				const module = environment.module ?? `${config.outDir}/output/server/env.js`;
+				const import_path = posixify(relative(dirname(environment_path), module));
+				write(
+					environment_path,
+					environment.generateInit({ importSpecifier: import_specifier(import_path) })
+				);
+				relative_environment = posixify(relative(dirname(entrypoint), environment_path));
+			}
 
 			const facade =
 				'generateText' in module
 					? module.generateText({
 							instrumentation: relative_instrumentation,
-							start: relative_start
+							start: relative_start,
+							environment: relative_environment
 						})
 					: create_instrumentation_facade({
 							instrumentation: relative_instrumentation,
 							start: relative_start,
 							exports: module.exports,
-							env,
-							entrypoint
+							environment: relative_environment
 						});
 
 			rmSync(entrypoint, { force: true, recursive: true });
@@ -310,35 +328,20 @@ async function compress_file(file, format = 'gz') {
 
 /**
  * Given a list of exports, generate a facade that:
- * - Imports and calls `set_env` with the platform's env (if provided), so that dynamic env
- *   vars are populated before instrumentation or any application code is evaluated
+ * - Imports the environment initializer (if provided)
  * - Imports the instrumentation file
  * - Imports `exports` from the entrypoint (dynamically)
  * - Re-exports `exports` from the entrypoint
  *
- * @param {{ instrumentation: string; start: string; exports: string[]; env?: string | { imports: string[], expression: string }; entrypoint: string }} opts
+ * @param {{ instrumentation: string; start: string; exports: string[]; environment?: string }} opts
  * @returns {string}
  */
-function create_instrumentation_facade({ instrumentation, start, exports, env, entrypoint }) {
+function create_instrumentation_facade({ instrumentation, start, exports, environment }) {
 	const parts = [];
 
-	if (env) {
-		// Generate a separate init module that imports `set_env` and calls it with the
-		// platform's env expression. Static imports are evaluated in order, so importing
-		// this module before instrumentation ensures env is populated before any
-		// instrumentation code (or transitively imported app modules) run.
-		const env_init_name = '__sveltekit_env_init.js';
-		const env_init_path = join(dirname(entrypoint), env_init_name);
-		const imports = typeof env === 'string' ? [] : env.imports;
-		const expression = typeof env === 'string' ? env : env.expression;
-		write(
-			env_init_path,
-			`${imports.join('\n')}\nimport { set_env } from './env.js';\nset_env(${expression});\n`
-		);
-		parts.push(`import './${env_init_name}';`);
-	}
+	if (environment) parts.push(`import ${JSON.stringify(import_specifier(environment))};`);
 
-	parts.push(`import './${instrumentation}';`);
+	parts.push(`import ${JSON.stringify(import_specifier(instrumentation))};`);
 
 	const { namespace, declarations, reexports } = create_exported_declarations(
 		exports,
@@ -346,11 +349,18 @@ function create_instrumentation_facade({ instrumentation, start, exports, env, e
 		'__mod'
 	);
 
-	parts.push(`const ${namespace} = await import('./${start}');`);
+	parts.push(`const ${namespace} = await import(${JSON.stringify(import_specifier(start))});`);
 	parts.push(declarations.join('\n'));
 	if (reexports.length > 0) {
 		parts.push(`export { ${reexports.join(', ')} };`);
 	}
 
 	return parts.filter(Boolean).join('\n');
+}
+
+/**
+ * @param {string} path
+ */
+function import_specifier(path) {
+	return path.startsWith('.') ? path : `./${path}`;
 }
