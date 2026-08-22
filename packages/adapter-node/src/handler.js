@@ -1,11 +1,11 @@
 import process from 'node:process';
 import { getRequest, setResponse, createReadableStream } from '@sveltejs/kit/node';
 import { Server } from 'SERVER';
-import { manifest, prerendered, base, assets, prerendered_assets } from 'MANIFEST';
+import { manifest, base, assets, prerendered_assets } from 'MANIFEST';
 import { dir } from './dir.js';
 import { env, env_prefix } from './env.js';
 import { parse_as_bytes } from './utils.js';
-import { create_asset_map, serve_static, split_url } from './static.js';
+import { serve_static } from './static.js';
 
 /** @typedef {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void | Promise<void>) => void | Promise<void>} Middleware */
 
@@ -33,44 +33,6 @@ await server.init({
 	env: process.env,
 	read: (file) => createReadableStream(`${asset_dir}/${file}`)
 });
-
-/**
- * Relative reference from `from` to `to`, which must differ only by a trailing slash.
- * Keep in sync with the copy in `packages/kit/src/utils/url.js`
- * @param {string} from
- * @param {string} to
- * @returns {string}
- */
-function relative_pathname(from, to) {
-	const segment = to.replace(/\/$/, '').split('/').at(-1);
-
-	return from.endsWith('/') ? `../${segment}` : `${segment}/`;
-}
-
-// redirects to the canonical prerendered path when only the trailing slash differs
-/** @returns {Middleware} */
-function serve_prerendered() {
-	const handler = serve_static(create_asset_map(`${dir}/prerendered${base}`, prerendered_assets), {
-		mime_types: manifest.mimeTypes
-	});
-
-	return (req, res, next) => {
-		const { pathname, search } = split_url(req);
-
-		if (prerendered.has(pathname)) {
-			return handler(req, res, next);
-		}
-
-		// remove or add trailing slash as appropriate
-		const inverted = pathname.at(-1) === '/' ? pathname.slice(0, -1) : pathname + '/';
-		if (prerendered.has(inverted)) {
-			const location = relative_pathname(pathname, inverted) + search;
-			res.writeHead(308, { location }).end();
-		} else {
-			void next();
-		}
-	};
-}
 
 /** @type {Middleware} */
 const ssr = async (req, res) => {
@@ -234,10 +196,13 @@ function get_origin(headers) {
 }
 
 export const handler = sequence([
-	serve_static(create_asset_map(asset_dir, assets), {
+	serve_static(asset_dir, assets, {
 		mime_types: manifest.mimeTypes,
 		immutable_prefix: `/${manifest.appPath}/immutable/`
 	}),
-	serve_prerendered(),
+	serve_static(`${dir}/prerendered${base}`, prerendered_assets, {
+		mime_types: manifest.mimeTypes,
+		redirect_trailing_slash: true
+	}),
 	ssr
 ]);
