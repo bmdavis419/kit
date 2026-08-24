@@ -1,5 +1,11 @@
 # @sveltejs/kit
 
+## 3.0.0-next.26
+
+### Patch Changes
+
+- fix: Reject all pending query promises when a query fails before resolving with a value for the first time ([#16890](https://github.com/sveltejs/kit/pull/16890))
+
 ## 3.0.0-next.25
 
 ### Minor Changes
