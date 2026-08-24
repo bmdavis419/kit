@@ -115,7 +115,7 @@ describe('Bun build configuration', () => {
 
 		const files = bun.build.mock.calls[0][0].files;
 		expect(files[manifest_file]).toBe(
-			'export const app_dir = "/docs/_app";\n' +
+			'export const app_dir = "_app";\n' +
 				'export const base = "/docs";\n' +
 				'export const embed = false;\n' +
 				'export const env_prefix = "APP_";\n' +
@@ -544,7 +544,7 @@ function create_builder({
 	instrumentation?: boolean;
 } = {}) {
 	return {
-		config: { outDir: '.svelte-kit', paths: { base, origin } },
+		config: { outDir: '.svelte-kit', paths: { base, origin }, appDir: '_app' },
 		routes,
 		prerendered: {
 			pages: new Map(prerendered_pages),
@@ -558,7 +558,7 @@ function create_builder({
 		},
 		getAppPath: () => `${base}/_app`,
 		writeServerEntrypoint: vi.fn(),
-		getBuildDirectory: (dir) => `.svelte-kit/output/${dir}`,
+		getBuildDirectory: (dir: string) => `.svelte-kit/output/${dir}`,
 		getServerDirectory: () => '.svelte-kit/output/server',
 		writeClient: vi.fn(() => client_files),
 		writePrerendered: vi.fn(() => prerendered_files),
