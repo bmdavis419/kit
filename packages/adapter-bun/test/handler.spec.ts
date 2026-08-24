@@ -17,7 +17,6 @@ afterEach(() => {
 test('initializes SvelteKit with Bun environment variables and server-readable assets', async () => {
 	const loaded = await load_handler();
 
-	expect(loaded.construct).toHaveBeenCalledWith(loaded.manifest);
 	expect(loaded.init).toHaveBeenCalledWith({
 		env: loaded.bun_env,
 		read: expect.any(Function)
@@ -200,24 +199,14 @@ async function load_handler({
 	response = new Response('ok')
 }: { origin?: string; envPrefix?: string; response?: Response } = {}) {
 	vi.resetModules();
-	const manifest = { appDir: '_app' };
 	const bun_env = { PUBLIC_VALUE: 'available' };
 	const stream = new ReadableStream();
 	const asset = { stream: vi.fn(() => stream) };
-	const construct = vi.fn();
 	const init = vi.fn(async (_options: any) => {});
 	const respond = vi.fn(async (_request: Request, _options: any) => response);
 
-	class Server {
-		constructor(value: unknown) {
-			construct(value);
-		}
-		init = init;
-		respond = respond;
-	}
-
-	vi.doMock('SERVER', () => ({ Server }));
-	vi.doMock('MANIFEST', () => ({ manifest, origin, env_prefix: envPrefix }));
+	vi.doMock('SERVER', () => ({ server: { init, respond } }));
+	vi.doMock('MANIFEST', () => ({ app_dir: `_app`, origin, env_prefix: envPrefix }));
 	vi.doMock('ROUTES', () => ({ server_assets: new Map([['asset.txt', asset]]) }));
 	vi.stubGlobal('Bun', { env: bun_env });
 
@@ -232,10 +221,8 @@ async function load_handler({
 
 	return {
 		handler,
-		manifest,
 		bun_env,
 		stream,
-		construct,
 		init,
 		respond,
 		request_ip,

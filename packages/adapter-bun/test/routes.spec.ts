@@ -295,7 +295,7 @@ test('prerendered redirects retain their status and location', async () => {
 
 async function load_routes({ base = '/', embed = false, appDir = '_app' } = {}) {
 	vi.resetModules();
-	vi.doMock('MANIFEST', () => ({ manifest: { appDir }, base, embed }));
+	vi.doMock('MANIFEST', () => ({ app_dir: appDir, base, embed }));
 	const file = vi.fn((path: string) => ({ path, type: 'text/plain;charset=utf-8' }));
 	vi.stubGlobal('Bun', { file });
 
