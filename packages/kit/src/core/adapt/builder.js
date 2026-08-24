@@ -335,23 +335,19 @@ async function compress_file(file, format = 'gz') {
  * @returns {string}
  */
 function create_instrumentation_facade({ instrumentation, start, exports, environment }) {
-	const parts = [];
-
-	parts.push(`import ${JSON.stringify(to_import_specifier(environment))};`);
-
-	parts.push(`import ${JSON.stringify(to_import_specifier(instrumentation))};`);
-
 	const { namespace, declarations, reexports } = create_exported_declarations(
 		exports,
 		(name, ns) => `${ns}.${name}`,
 		'__mod'
 	);
 
-	parts.push(`const ${namespace} = await import(${JSON.stringify(to_import_specifier(start))});`);
-	parts.push(declarations.join('\n'));
-	if (reexports.length > 0) {
-		parts.push(`export { ${reexports.join(', ')} };`);
-	}
+	const parts = [
+		`import ${JSON.stringify(to_import_specifier(environment))};`,
+		`import ${JSON.stringify(to_import_specifier(instrumentation))};`,
+		`const ${namespace} = await import(${JSON.stringify(to_import_specifier(start))});`,
+		declarations.join('\n'),
+		reexports.length > 0 ? `export { ${reexports.join(', ')} };` : ''
+	];
 
 	return parts.filter(Boolean).join('\n');
 }
