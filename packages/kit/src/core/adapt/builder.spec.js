@@ -101,7 +101,7 @@ test('instrument generates facade with posix paths', () => {
 	const instrumentation = join(dest, 'server', 'instrumentation.server.js');
 
 	// @ts-expect-error - we don't need the whole config for this test
-	const builder = create_builder({ route_data: [] });
+	const builder = create_builder({ config: { outDir: dest }, route_data: [] });
 
 	builder.instrument({
 		entrypoint,
@@ -226,7 +226,7 @@ test('instrument does not overwrite an environment initializer', () => {
 		builder.instrument({
 			entrypoint,
 			instrumentation,
-			environment: { generateInit: () => '' }
+			environment: {}
 		})
 	).toThrow('already exists');
 	rmSync(dest, { recursive: true, force: true });

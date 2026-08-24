@@ -71,11 +71,7 @@ const plugin = function (defaults = {}) {
 				if (builder.hasServerInstrumentationFile()) {
 					builder.instrument({
 						entrypoint,
-						instrumentation: `${builder.getServerDirectory()}/instrumentation.server.js`,
-						environment: {
-							generateInit: ({ importSpecifier }) =>
-								`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
-						}
+						instrumentation: `${builder.getServerDirectory()}/instrumentation.server.js`
 					});
 				}
 

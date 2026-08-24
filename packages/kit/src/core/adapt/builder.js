@@ -242,7 +242,7 @@ export function create_builder({
 			entrypoint,
 			instrumentation,
 			start = join(dirname(entrypoint), 'start.js'),
-			environment,
+			environment = {},
 			module = {
 				exports: ['default']
 			}
@@ -265,24 +265,22 @@ export function create_builder({
 
 			const relative_instrumentation = posixify(relative(dirname(entrypoint), instrumentation));
 			const relative_start = posixify(relative(dirname(entrypoint), start));
-			let relative_environment;
-
-			if (environment) {
-				const environment_path = join(dirname(entrypoint), '__sveltekit_env_init.js');
-				if (existsSync(environment_path)) {
-					throw new Error(
-						`Environment initializer ${environment_path} already exists. This is probably a bug in your adapter.`
-					);
-				}
-
-				const module = environment.module ?? `${config.outDir}/output/server/env.js`;
-				const import_path = posixify(relative(dirname(environment_path), module));
-				write(
-					environment_path,
-					environment.generateInit({ importSpecifier: import_specifier(import_path) })
+			const environment_path = join(dirname(entrypoint), '__sveltekit_env_init.js');
+			if (existsSync(environment_path)) {
+				throw new Error(
+					`Environment initializer ${environment_path} already exists. This is probably a bug in your adapter.`
 				);
-				relative_environment = posixify(relative(dirname(entrypoint), environment_path));
 			}
+
+			const environment_module = environment.module ?? `${config.outDir}/output/server/env.js`;
+			const import_path = posixify(relative(dirname(environment_path), environment_module));
+			const import_specifier = to_import_specifier(import_path);
+			write(
+				environment_path,
+				environment.generateInit?.({ importSpecifier: import_specifier }) ??
+					`import { set_env } from ${JSON.stringify(import_specifier)};\nset_env(process.env);\n`
+			);
+			const relative_environment = posixify(relative(dirname(entrypoint), environment_path));
 
 			const facade =
 				'generateText' in module
@@ -333,15 +331,15 @@ async function compress_file(file, format = 'gz') {
  * - Imports `exports` from the entrypoint (dynamically)
  * - Re-exports `exports` from the entrypoint
  *
- * @param {{ instrumentation: string; start: string; exports: string[]; environment?: string }} opts
+ * @param {{ instrumentation: string; start: string; exports: string[]; environment: string }} opts
  * @returns {string}
  */
 function create_instrumentation_facade({ instrumentation, start, exports, environment }) {
 	const parts = [];
 
-	if (environment) parts.push(`import ${JSON.stringify(import_specifier(environment))};`);
+	parts.push(`import ${JSON.stringify(to_import_specifier(environment))};`);
 
-	parts.push(`import ${JSON.stringify(import_specifier(instrumentation))};`);
+	parts.push(`import ${JSON.stringify(to_import_specifier(instrumentation))};`);
 
 	const { namespace, declarations, reexports } = create_exported_declarations(
 		exports,
@@ -349,7 +347,7 @@ function create_instrumentation_facade({ instrumentation, start, exports, enviro
 		'__mod'
 	);
 
-	parts.push(`const ${namespace} = await import(${JSON.stringify(import_specifier(start))});`);
+	parts.push(`const ${namespace} = await import(${JSON.stringify(to_import_specifier(start))});`);
 	parts.push(declarations.join('\n'));
 	if (reexports.length > 0) {
 		parts.push(`export { ${reexports.join(', ')} };`);
@@ -361,6 +359,6 @@ function create_instrumentation_facade({ instrumentation, start, exports, enviro
 /**
  * @param {string} path
  */
-function import_specifier(path) {
+function to_import_specifier(path) {
 	return path.startsWith('.') ? path : `./${path}`;
 }

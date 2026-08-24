@@ -215,9 +215,10 @@ declare module '@sveltejs/kit' {
 		 * `entrypoint` which imports `instrumentation` and then dynamically imports `start`. This allows
 		 * the module hooks necessary for instrumentation libraries to be loaded prior to any application code.
 		 *
-		 * If `environment` is provided, it generates a separate init module which is imported before
+		 * `environment` generates a separate init module which is imported before
 		 * `instrumentation`. The callback receives the relative import specifier to the env module and
 		 * should return code that imports `set_env` from it and calls it with the platform's environment.
+		 * If `generateInit` is omitted, the generated module calls `set_env(process.env)`.
 		 *
 		 * Caveats:
 		 * - "Live exports" will not work. If your adapter uses live exports, your users will need to manually import the server instrumentation on startup.
@@ -228,7 +229,7 @@ declare module '@sveltejs/kit' {
 		 * @param options.entrypoint the path to the entrypoint to trace.
 		 * @param options.instrumentation the path to the instrumentation file.
 		 * @param options.start the name of the start file. This is what `entrypoint` will be renamed to.
-		 * @param options.environment configuration for populating dynamic env vars before instrumentation runs. `module` defaults to `<serverDirectory>/env.js`; override it if the adapter moves or rebundles that entry.
+		 * @param options.environment configuration for populating dynamic env vars before instrumentation runs. `module` defaults to `<serverDirectory>/env.js`; override it if the adapter moves or rebundles that entry. `generateInit` defaults to using `process.env`.
 		 * @param options.module configuration for the resulting entrypoint module.
 		 * @param options.module.generateText a function that receives the relative paths to the instrumentation and start files, and generates the text of the module to be traced. If not provided, the default implementation will be used, which uses top-level await.
 		 * @since 2.31.0
@@ -239,7 +240,7 @@ declare module '@sveltejs/kit' {
 			start?: string;
 			environment?: {
 				module?: string;
-				generateInit: (args: { importSpecifier: string }) => string;
+				generateInit?: (args: { importSpecifier: string }) => string;
 			};
 			module?:
 				| {
@@ -249,7 +250,7 @@ declare module '@sveltejs/kit' {
 					generateText: (args: {
 						instrumentation: string;
 						start: string;
-						environment?: string;
+						environment: string;
 					}) => string;
 				  };
 		}) => void;

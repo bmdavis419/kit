@@ -1,9 +1,9 @@
 ---
 '@sveltejs/kit': patch
-'@sveltejs/adapter-node': patch
-'@sveltejs/adapter-cloudflare': patch
-'@sveltejs/adapter-vercel': patch
-'@sveltejs/adapter-netlify': patch
+'@sveltejs/adapter-node': major
+'@sveltejs/adapter-cloudflare': major
+'@sveltejs/adapter-vercel': major
+'@sveltejs/adapter-netlify': major
 ---
 
 fix: populate env vars before `instrumentation.server.js` is evaluated

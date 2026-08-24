@@ -166,9 +166,7 @@ export default function (opts = {}) {
 					entrypoint: `${out}/index.js`,
 					instrumentation: `${out}/instrumentation.server.js`,
 					environment: {
-						module: `${out}/server/env.js`,
-						generateInit: ({ importSpecifier }) =>
-							`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
+						module: `${out}/server/env.js`
 					},
 					module: {
 						exports: ['path', 'host', 'port', 'server']

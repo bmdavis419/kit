@@ -279,9 +279,7 @@ function generate_serverless_function({ builder, routes, patterns, name, type, e
 			instrumentation: '.netlify/v1/server/instrumentation.server.js',
 			start: `.netlify/v1/server/${name}.start.mjs`,
 			environment: {
-				module: '.netlify/v1/server/env.js',
-				generateInit: ({ importSpecifier }) =>
-					`import { set_env } from ${JSON.stringify(importSpecifier)};\nset_env(process.env);\n`
+				module: '.netlify/v1/server/env.js'
 			},
 			module: {
 				generateText: generate_traced_module(config)
@@ -383,15 +381,13 @@ export const config = {
 
 /**
  * @param {string} config
- * @returns {(opts: { instrumentation: string; start: string; environment?: string }) => string}
+ * @returns {(opts: { instrumentation: string; start: string; environment: string }) => string}
  */
 function generate_traced_module(config) {
 	return ({ instrumentation, start, environment }) => {
-		if (!environment) throw new Error('Expected an environment initializer');
-
 		return `\
-await import(${JSON.stringify(`./${environment}`)});
-await import('../server/${instrumentation}');
+import ${JSON.stringify(`./${environment}`)};
+import '../server/${instrumentation}';
 const { default: _0 } = await import('../server/${start}');
 export { _0 as default };
 
