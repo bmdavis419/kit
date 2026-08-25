@@ -1,4 +1,4 @@
-import { URL } from '$app/env/private';
+import { INSTRUMENTATION_ENV } from '$app/env/private';
 
 globalThis.__INSTRUMENTATION_RAN__ = true;
-globalThis.__INSTRUMENTATION_ENV_LOADED__ = typeof URL === 'string';
+globalThis.__INSTRUMENTATION_ENV_LOADED__ = INSTRUMENTATION_ENV === 'platform';

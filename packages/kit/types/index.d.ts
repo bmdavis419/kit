@@ -247,11 +247,11 @@ declare module '@sveltejs/kit' {
 						exports: string[];
 				  }
 				| {
-					generateText: (args: {
-						instrumentation: string;
-						start: string;
-						environment: string;
-					}) => string;
+						generateText: (args: {
+							instrumentation: string;
+							start: string;
+							environment: string;
+						}) => string;
 				  };
 		}) => void;
 

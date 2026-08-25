@@ -1,5 +1,5 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 export const variables = defineEnvVars({
-	URL: {}
+	INSTRUMENTATION_ENV: {}
 });

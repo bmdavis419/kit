@@ -35,9 +35,6 @@ export async function preview(vite, vite_config, svelte_config) {
 
 	const instrumentation = join(dir, 'instrumentation.server.js');
 	if (fs.existsSync(instrumentation)) {
-		const env = loadEnv(vite_config.mode, svelte_config.env.dir, '');
-		const { set_env } = await import(pathToFileURL(join(dir, 'env.js')).href);
-		set_env(env);
 		await import(pathToFileURL(instrumentation).href);
 	}
 

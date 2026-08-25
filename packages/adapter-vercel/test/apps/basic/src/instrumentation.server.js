@@ -1,3 +1,3 @@
-import { VERCEL } from '$app/env/private';
+import { INSTRUMENTATION_ENV } from '$app/env/private';
 
-globalThis.__INSTRUMENTATION_ENV_LOADED__ = VERCEL === '1';
+globalThis.__INSTRUMENTATION_ENV_LOADED__ = INSTRUMENTATION_ENV === 'platform';

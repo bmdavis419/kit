@@ -266,11 +266,6 @@ export function create_builder({
 			const relative_instrumentation = posixify(relative(dirname(entrypoint), instrumentation));
 			const relative_start = posixify(relative(dirname(entrypoint), start));
 			const environment_path = join(dirname(entrypoint), '__sveltekit_env_init.js');
-			if (existsSync(environment_path)) {
-				throw new Error(
-					`Environment initializer ${environment_path} already exists. This is probably a bug in your adapter.`
-				);
-			}
 
 			const environment_module = environment.module ?? `${config.outDir}/output/server/env.js`;
 			const import_path = posixify(relative(dirname(environment_path), environment_module));

@@ -164,9 +164,10 @@ test('instrument initializes environment before instrumentation', async () => {
 		facade.indexOf('server/instrumentation.server.js')
 	);
 
-	// @ts-expect-error test-only state shared by generated modules
 	globalThis.order = [];
-	const result = await import(`${pathToFileURL(entrypoint).href}?${Date.now()}`);
+	const url = pathToFileURL(entrypoint);
+	url.search = String(Date.now());
+	const result = await import(url.href);
 	expect(result.default).toEqual([
 		['env', 'set'],
 		['instrumentation', 'set']
@@ -209,7 +210,7 @@ test('instrument passes environment initializer to custom facade', () => {
 	rmSync(dest, { recursive: true, force: true });
 });
 
-test('instrument does not overwrite an environment initializer', () => {
+test('instrument replaces an environment initializer', () => {
 	const dest = join(import.meta.dirname, 'output');
 	const entrypoint = join(dest, 'index.js');
 	const instrumentation = join(dest, 'instrumentation.server.js');
@@ -222,12 +223,7 @@ test('instrument does not overwrite an environment initializer', () => {
 
 	// @ts-expect-error - we don't need the whole config for this test
 	const builder = create_builder({ config: { outDir: dest }, route_data: [] });
-	expect(() =>
-		builder.instrument({
-			entrypoint,
-			instrumentation,
-			environment: {}
-		})
-	).toThrow('already exists');
+	builder.instrument({ entrypoint, instrumentation, environment: {} });
+	expect(readFileSync(join(dest, '__sveltekit_env_init.js'), 'utf8')).not.toBe('existing');
 	rmSync(dest, { recursive: true, force: true });
 });
